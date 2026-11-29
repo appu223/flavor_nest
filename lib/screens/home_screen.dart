@@ -1,3 +1,4 @@
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/meal.dart';
@@ -16,18 +17,22 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  static const Color _orange = Color(0xFFE8590C);
+  static const Color _amber = Color(0xFFF59F00);
+  static const Color _pink = Color(0xFFD6336C);
+
   final MealApi _api = MealApi();
   final ScrollController _categoryScroll = ScrollController();
 
   List<String> _categories = [];
-  String _selected = 'Chicken';
+  String _selected = 'All';
   late Future<List<Meal>> _meals;
   bool _loadingRandom = false;
 
   @override
   void initState() {
     super.initState();
-    _meals = _api.getMealsByCategory(_selected);
+    _meals = _loadInitialMeals();
     _loadCategories();
   }
 
@@ -37,8 +42,14 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  Future<List<Meal>> _loadInitialMeals() async {
+    return _api.getMealsByCategory('Chicken');
+  }
+
   IconData _iconForCategory(String category) {
     switch (category.toLowerCase()) {
+      case 'all':
+        return Icons.grid_view_rounded;
       case 'beef':
         return Icons.kebab_dining;
       case 'chicken':
@@ -87,16 +98,20 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final categories = await _api.getCategories();
       if (!mounted) return;
-      setState(() => _categories = categories);
+      setState(() => _categories = ['All', ...categories]);
     } on ApiException {
-      // The recipe area below already shows the error and a retry button.
+      // Ignored
     }
   }
 
   void _selectCategory(String category) {
     setState(() {
       _selected = category;
-      _meals = _api.getMealsByCategory(category);
+      if (category == 'All') {
+        _meals = _api.getRandomMealsList(count: 12);
+      } else {
+        _meals = _api.getMealsByCategory(category);
+      }
     });
   }
 
@@ -106,19 +121,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _refresh() async {
-    final category = _selected;
-    try {
-      final meals = await _api.getMealsByCategory(category);
-      // Shuffle on each refresh so users discover new dishes at the top
-      meals.shuffle();
-      if (!mounted || category != _selected) return;
-      setState(() {
-        _meals = Future.value(meals);
-      });
-      _showMessage('Refreshed $category recipes');
-    } on ApiException catch (error) {
-      _showMessage(error.message);
-    }
+    _api.clearCache();
+    _selectCategory(_selected);
+    _showMessage('Refreshed recipes');
   }
 
   Future<void> _openRandomMeal() async {
@@ -144,51 +149,179 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Row(
+        title: Row(
           children: [
-            FlavorNestLogo(size: 32),
-            SizedBox(width: 10),
-            Text(
-              'FlavorNest',
-              style: TextStyle(fontWeight: FontWeight.bold),
+            const FlavorNestLogo(size: 34),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'FlavorNest',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  'Cook • Learn • Enjoy',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
         actions: [
-          IconButton(
-            tooltip: 'Refresh recipes',
-            icon: const Icon(Icons.refresh),
-            onPressed: _refresh,
+          Stack(
+            children: [
+              IconButton(
+                tooltip: 'Notifications',
+                icon: const Icon(Icons.notifications_outlined),
+                onPressed: () {
+                  _showMessage('No new notifications');
+                },
+              ),
+              Positioned(
+                top: 10,
+                right: 10,
+                child: Container(
+                  width: 9,
+                  height: 9,
+                  decoration: const BoxDecoration(
+                    color: Colors.red,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(width: 4),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _loadingRandom ? null : _openRandomMeal,
-        icon: _loadingRandom
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : const Icon(Icons.auto_awesome),
-        label: Text(_loadingRandom ? 'Finding...' : 'Surprise me'),
-      ),
       body: AnimatedBackground(
         child: Column(
           children: [
+            // Hello Foodie Greeting Banner
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      _orange.withValues(alpha: isDark ? 0.35 : 0.18),
+                      _pink.withValues(alpha: isDark ? 0.25 : 0.10),
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(
+                    color: _orange.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                'Hello Foodie!',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Text('👋', style: TextStyle(fontSize: 18)),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Discover delicious recipes made just for you!',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: _openRandomMeal,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 7,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _orange,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'Explore Recipes',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  SizedBox(width: 4),
+                                  Icon(
+                                    Icons.arrow_forward,
+                                    size: 14,
+                                    color: Colors.white,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    // Chef Emoji / Graphic Badge
+                    Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(
+                        color: _orange.withValues(alpha: 0.2),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Center(
+                        child: Text(
+                          '👨‍🍳',
+                          style: TextStyle(fontSize: 36),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+                .animate()
+                .fadeIn(duration: 220.ms)
+                .slideY(begin: 0.04, end: 0),
+
+            // Category Filter Pills with Scroll Buttons
             if (_categories.isNotEmpty)
               Container(
-                height: 62,
-                padding: const EdgeInsets.symmetric(vertical: 6),
+                height: 54,
+                padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(
                   children: [
                     IconButton(
                       tooltip: 'Scroll left',
-                      icon: const Icon(Icons.chevron_left),
+                      icon: const Icon(Icons.chevron_left, size: 20),
                       onPressed: () => _scrollCategories(-220),
                     ),
                     Expanded(
@@ -206,23 +339,21 @@ class _HomeScreenState extends State<HomeScreen> {
                               showCheckmark: false,
                               avatar: Icon(
                                 _iconForCategory(category),
-                                size: 18,
+                                size: 16,
                                 color: isSelected
-                                    ? theme.colorScheme.onPrimary
+                                    ? Colors.white
                                     : theme.colorScheme.primary,
                               ),
                               label: Text(
                                 category,
                                 style: TextStyle(
                                   fontWeight: isSelected
-                                      ? FontWeight.w600
+                                      ? FontWeight.w700
                                       : FontWeight.w500,
-                                  color: isSelected
-                                      ? theme.colorScheme.onPrimary
-                                      : null,
+                                  color: isSelected ? Colors.white : null,
                                 ),
                               ),
-                              selectedColor: theme.colorScheme.primary,
+                              selectedColor: _orange,
                               selected: isSelected,
                               onSelected: (_) => _selectCategory(category),
                             ),
@@ -232,12 +363,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     IconButton(
                       tooltip: 'Scroll right',
-                      icon: const Icon(Icons.chevron_right),
+                      icon: const Icon(Icons.chevron_right, size: 20),
                       onPressed: () => _scrollCategories(220),
                     ),
                   ],
                 ),
               ),
+
+            const SizedBox(height: 6),
+
+            // Recipe Grid Content
             Expanded(
               child: FutureBuilder<List<Meal>>(
                 future: _meals,
@@ -250,7 +385,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           const CircularProgressIndicator(),
                           const SizedBox(height: 12),
                           Text(
-                            'Loading $_selected recipes...',
+                            'Discovering recipes...',
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
@@ -275,49 +410,67 @@ class _HomeScreenState extends State<HomeScreen> {
                       onRetry: _retry,
                     );
                   }
-                  return Column(
+                  return Stack(
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                        child: Row(
-                          children: [
-                            Icon(
-                              _iconForCategory(_selected),
-                              size: 18,
-                              color: theme.colorScheme.primary,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              _selected,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Container(
+                      RefreshIndicator(
+                        onRefresh: _refresh,
+                        child: MealGrid(meals: meals),
+                      ),
+                      // Floating Surprise Me Button Bar
+                      Positioned(
+                        bottom: 20,
+                        left: 0,
+                        right: 0,
+                        child: Center(
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(28),
+                            onTap: _loadingRandom ? null : _openRandomMeal,
+                            child: Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
+                                horizontal: 24,
+                                vertical: 12,
                               ),
                               decoration: BoxDecoration(
-                                color: theme.colorScheme.secondaryContainer,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Text(
-                                '${meals.length} recipes',
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: theme.colorScheme.onSecondaryContainer,
+                                gradient: const LinearGradient(
+                                  colors: [_orange, _amber],
                                 ),
+                                borderRadius: BorderRadius.circular(28),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: _orange.withValues(alpha: 0.45),
+                                    blurRadius: 16,
+                                    offset: const Offset(0, 6),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.auto_awesome,
+                                    color: Colors.white,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    _loadingRandom
+                                        ? 'Finding Recipe...'
+                                        : 'Surprise me',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                      Expanded(
-                        child: RefreshIndicator(
-                          onRefresh: _refresh,
-                          child: MealGrid(meals: meals),
+                          ).animate().scale(
+                                begin: const Offset(0.95, 0.95),
+                                end: const Offset(1, 1),
+                                duration: 1.seconds,
+                                curve: Curves.easeInOut,
+                              ),
                         ),
                       ),
                     ],
