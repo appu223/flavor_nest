@@ -14,6 +14,7 @@ import '../widgets/flavor_nest_logo.dart';
 import '../widgets/status_view.dart';
 import '../widgets/video_card.dart';
 import '../widgets/youtube_video_card.dart';
+import 'tn_kitchen_screen.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -381,31 +382,47 @@ class _SearchScreenState extends State<SearchScreen> {
               if (!_hasSearched)
                 SizedBox(
                   height: 48,
-                  child: ListView.builder(
+                  child: ListView(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
-                    itemCount: _areas.length,
-                    itemBuilder: (context, index) {
-                      final area = _areas[index];
-                      final isSelected = area == _selectedArea;
-                      return Padding(
+                    children: [
+                      Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: Center(
-                          child: ChoiceChip(
-                            avatar: Icon(
-                              area == _allArea ? Icons.public : Icons.flag,
-                              size: 16,
-                              color: isSelected
-                                  ? theme.colorScheme.onSecondaryContainer
-                                  : theme.colorScheme.primary,
-                            ),
-                            label: Text(area),
-                            selected: isSelected,
-                            onSelected: (_) => _selectArea(area),
+                          child: ActionChip(
+                            avatar: const Icon(Icons.restaurant,
+                                size: 16, color: Color(0xFFE8590C)),
+                            label: const Text('TN Kitchen (தமிழ்நாட்டு)'),
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      const TnKitchenScreen(),
+                                ),
+                              );
+                            },
                           ),
                         ),
-                      );
-                    },
+                      ),
+                      for (final area in _areas)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: Center(
+                            child: ChoiceChip(
+                              avatar: Icon(
+                                area == _allArea ? Icons.public : Icons.flag,
+                                size: 16,
+                                color: area == _selectedArea
+                                    ? theme.colorScheme.onSecondaryContainer
+                                    : theme.colorScheme.primary,
+                              ),
+                              label: Text(area),
+                              selected: area == _selectedArea,
+                              onSelected: (_) => _selectArea(area),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
 

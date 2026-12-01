@@ -29,12 +29,14 @@ class MealApi {
   List<String>? _cachedAreas;
   final Map<String, List<Meal>> _cachedMealsByArea = {};
   final Map<String, List<Meal>> _cachedMealsByLetter = {};
+  final Map<String, List<Meal>> _cachedMealsByCategory = {};
 
   /// Clears all in-memory caches to allow fresh data retrieval from the API.
   void clearCache() {
     _cachedAreas = null;
     _cachedMealsByArea.clear();
     _cachedMealsByLetter.clear();
+    _cachedMealsByCategory.clear();
   }
 
   Future<List<String>> getCategories() async {
@@ -58,10 +60,18 @@ class MealApi {
     return areas;
   }
 
-  /// Returns id, name, picture and category. Use getMealById for full details.
-  Future<List<Meal>> getMealsByCategory(String category) async {
+  /// Returns id, name, picture and category with optional forceRefresh.
+  Future<List<Meal>> getMealsByCategory(
+    String category, {
+    bool forceRefresh = false,
+  }) async {
+    if (!forceRefresh) {
+      final cached = _cachedMealsByCategory[category];
+      if (cached != null) return cached;
+    }
+
     final items = await _get('filter.php', {'c': category});
-    return items.map((item) {
+    final meals = items.map((item) {
       final meal = Meal.fromApi(item);
       if (meal.category.isNotEmpty) return meal;
       return Meal(
@@ -71,6 +81,9 @@ class MealApi {
         category: category,
       );
     }).toList();
+
+    _cachedMealsByCategory[category] = meals;
+    return meals;
   }
 
   /// Fetches meals filtered by area/country, with optional forceRefresh.

@@ -25,6 +25,34 @@ class _RootScreenState extends State<RootScreen> {
     SettingsScreen(),
   ];
 
+  Widget _buildNavIcon({
+    required IconData icon,
+    required Color color,
+    required bool isSelected,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: isSelected ? color : color.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: isSelected
+            ? [
+                BoxShadow(
+                  color: color.withValues(alpha: 0.4),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ]
+            : null,
+      ),
+      child: Icon(
+        icon,
+        size: 22,
+        color: isSelected ? Colors.white : color,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -40,26 +68,70 @@ class _RootScreenState extends State<RootScreen> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (value) => setState(() => _index = value),
-        destinations: const [
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
+            icon: _buildNavIcon(
+              icon: Icons.home_rounded,
+              color: const Color(0xFFE8590C),
+              isSelected: false,
+            ),
+            selectedIcon: _buildNavIcon(
+              icon: Icons.home_rounded,
+              color: const Color(0xFFE8590C),
+              isSelected: true,
+            ),
             label: 'Home',
           ),
-          NavigationDestination(icon: Icon(Icons.search), label: 'Explore'),
           NavigationDestination(
-            icon: Icon(Icons.favorite_border),
-            selectedIcon: Icon(Icons.favorite),
+            icon: _buildNavIcon(
+              icon: Icons.explore_rounded,
+              color: const Color(0xFFF59F00),
+              isSelected: false,
+            ),
+            selectedIcon: _buildNavIcon(
+              icon: Icons.explore_rounded,
+              color: const Color(0xFFF59F00),
+              isSelected: true,
+            ),
+            label: 'Explore',
+          ),
+          NavigationDestination(
+            icon: _buildNavIcon(
+              icon: Icons.favorite_rounded,
+              color: const Color(0xFFD6336C),
+              isSelected: false,
+            ),
+            selectedIcon: _buildNavIcon(
+              icon: Icons.favorite_rounded,
+              color: const Color(0xFFD6336C),
+              isSelected: true,
+            ),
             label: 'Saved',
           ),
           NavigationDestination(
-            icon: Icon(Icons.smart_toy_outlined),
-            selectedIcon: Icon(Icons.smart_toy),
+            icon: _buildNavIcon(
+              icon: Icons.smart_toy_rounded,
+              color: const Color(0xFF7048E8),
+              isSelected: false,
+            ),
+            selectedIcon: _buildNavIcon(
+              icon: Icons.smart_toy_rounded,
+              color: const Color(0xFF7048E8),
+              isSelected: true,
+            ),
             label: 'AI Help',
           ),
           NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
+            icon: _buildNavIcon(
+              icon: Icons.settings_rounded,
+              color: const Color(0xFF5c544d),
+              isSelected: false,
+            ),
+            selectedIcon: _buildNavIcon(
+              icon: Icons.settings_rounded,
+              color: const Color(0xFF5c544d),
+              isSelected: true,
+            ),
             label: 'Settings',
           ),
         ],
